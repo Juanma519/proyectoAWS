@@ -1,0 +1,163 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Serverless Architecture with Lambda, SQS, EventBridge, DynamoDB, and S3.
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: dev
+    Description: Environment name (dev, staging, prod)
+  BucketName:
+    Type: String
+    Default: sample-data-bucket
+    Description: S3 bucket for processed data
+  TableName:
+    Type: String
+    Default: TransactionsTable
+    Description: DynamoDB table name
+
+Resources:
+
+  ## DynamoDB Table
+  DynamoDBTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref TableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+  ## S3 Bucket
+  DataBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${BucketName}-${EnvironmentName}"
+
+  ## SQS Queue
+  ProcessingQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "processing-queue-${EnvironmentName}"
+      VisibilityTimeout: 60
+
+  ## EventBridge Rule
+  EventRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Description: Trigger Lambda from fake API bank events
+      EventPattern:
+        source:
+          - "fakeapi.bank"
+      Targets:
+        - Arn: !GetAtt EventLambda.Arn
+          Id: "EventLambdaTarget"
+
+  ## Lambda: FakeAPI Bank
+  FakeAPILambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "FakeAPI-Bank-${EnvironmentName}"
+      Handler: index.handler
+      Runtime: nodejs18.x
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Code:
+        ZipFile: | //ACA VA EL CODIGO DE LA LAMBDA
+          exports.handler = async (event) => {
+            console.log("Generating fake event");
+            return { status: "ok" };
+          }
+
+  ## Lambda triggered by EventBridge
+  EventLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "EventProcessor-${EnvironmentName}"
+      Handler: index.handler
+      Runtime: nodejs18.x
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Code:
+        ZipFile: | //ACA VA EL CODIGO DE LA LAMBDA
+          exports.handler = async (event) => {
+            console.log("Event received:", event);
+            return true;
+          }
+
+  ## Lambda triggered by SQS
+  QueueProcessorLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "QueueProcessor-${EnvironmentName}"
+      Handler: index.handler
+      Runtime: nodejs18.x
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Code:
+        ZipFile: | //ACA VA EL CODIGO DE LA LAMBDA
+          const AWS = require('aws-sdk');
+          const s3 = new AWS.S3();
+          const dynamo = new AWS.DynamoDB.DocumentClient();
+          exports.handler = async (event) => {
+            for (const record of event.Records) {
+              const message = JSON.parse(record.body);
+              await dynamo.put({
+                TableName: process.env.TABLE_NAME,
+                Item: { id: message.id, data: message }
+              }).promise();
+              await s3.putObject({
+                Bucket: process.env.BUCKET_NAME,
+                Key: `${message.id}.json`,
+                Body: JSON.stringify(message)
+              }).promise();
+            }
+            return { status: 'processed' };
+          }
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref TableName
+          BUCKET_NAME: !Ref BucketName
+      Events:
+        SQSTrigger:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt ProcessingQueue.Arn
+
+  ## IAM Role for Lambdas
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: LambdaBasicPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                  - s3:PutObject
+                  - dynamodb:PutItem
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:GetQueueAttributes
+                Resource: "*"
+
+Outputs:
+  S3Bucket:
+    Description: S3 Bucket name
+    Value: !Ref DataBucket
+  DynamoDBTableName:
+    Description: DynamoDB Table name
+    Value: !Ref DynamoDBTable
+  QueueURL:
+    Description: SQS Queue URL
+    Value: !Ref ProcessingQueue
