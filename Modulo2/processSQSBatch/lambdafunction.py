@@ -10,11 +10,13 @@ bucket_name = os.environ.get('BUCKET_NAME')
 key_bonificacion = os.environ.get('BONIFICACIONES')
 key_bps = os.environ.get('BPS')
 key_irpf = os.environ.get('IRPF')
+data_layer_function = os.environ.get('DATA_LAYER_FUNCTION')
 
 s3_client = boto3.client('s3')
 lambda_client = boto3.client('lambda')
 
-def read_csv_from_s3(bucket=bucket_name, key):
+def read_csv_from_s3( bucket, key):
+    print(f"DEBUG: bucket={bucket}, key={key}")
     obj = s3_client.get_object(Bucket=bucket, Key=key)
     data = obj['Body'].read().decode('utf-8')
     df = pd.read_csv(StringIO(data))
@@ -76,7 +78,7 @@ def lambda_handler(event, context):
                 'EmpleadoCuenta': empleado['EmpleadoCuenta'],
                 'SalarioBruto': salario_bruto,
                 'EmpleadoBonificacionTipo': empleado['EmpleadoBonificacionTipo'],
-                'SalarioLiquido': salario_liquido,
+                'SalarioLiquido': float(salario_liquido),
                 'FechaInsercion': datetime.now(utc_minus_3).isoformat()
             })
 
@@ -87,13 +89,14 @@ def lambda_handler(event, context):
                 'body': json.dumps(f'Error mensaje{registro_id}: {e}')
             }
             
-    for empleado in empleados_final:
-        lambda_client.invoke(
-            FunctionName='InsertSalarioDataLayer',
-            InvocationType='Event',
-            Payload=json.dumps(empleado).encode('utf-8')
+    lambda_client.invoke(
+            FunctionName=data_layer_function,
+            InvocationType='Event',  # asíncrono
+            Payload=json.dumps(empleados_final).encode('utf-8')
         )
 
+    for emp in empleados_final:
+        print(emp)
     
     return {
         'statusCode': 200,

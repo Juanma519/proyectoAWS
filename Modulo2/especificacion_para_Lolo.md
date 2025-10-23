@@ -63,3 +63,24 @@ Version: 19
 
 Bucket Type: General purpose
 ![Texto alternativo](image/especificacionS3.png)
+
+## Lambda : InsertSalarioDataLayer
+
+### Basic
+
+Runtime: python3.12
+Architecture: x86_64
+
+### Execution Role
+
+Role: recivirSQS, getObject S3, insert and read DynamoDB
+
+### Aditional Configuration
+
+VPC: Enable -> Seleccionar una con VPC Endpoints para conectarse a S3 y DynamoDb
+
+### Tags
+
+- project: ejecucionSalarios
+- aplicacion: pagoSueldo
+- region: us-east-1
