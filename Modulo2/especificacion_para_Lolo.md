@@ -45,6 +45,11 @@ VPC: Enable -> Seleccionar una con VPC Endpoints para conectarse a S3 y DynamoDb
 - aplicacion: pagoSueldo
 - region: us-east-1
 
+### Layer:
+
+AWS Layer: AWSSDKPandas-Python312
+Version: 19
+
 ### Trigger: SQS
 
 ![Texto alternativo](image/especificacionLambdaSQSTrigger.png)
