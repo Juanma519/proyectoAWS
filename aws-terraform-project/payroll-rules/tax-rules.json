@@ -1,0 +1,109 @@
+{
+  "version": "1.0",
+  "effectiveDate": "2025-01-01",
+  "country": "GenericCountry",
+  "currency": "USD",
+  "description": "Tax and bonus rules for payroll processing",
+  
+  "socialSecurityRate": 6.5,
+  
+  "taxBrackets": [
+    {
+      "name": "Bracket 1 - Low Income",
+      "minSalary": 0,
+      "maxSalary": 2000,
+      "taxRate": 5,
+      "description": "Lowest tax bracket for salaries up to $2,000"
+    },
+    {
+      "name": "Bracket 2 - Medium-Low Income",
+      "minSalary": 2001,
+      "maxSalary": 4000,
+      "taxRate": 10,
+      "description": "Tax bracket for salaries between $2,001 and $4,000"
+    },
+    {
+      "name": "Bracket 3 - Medium Income",
+      "minSalary": 4001,
+      "maxSalary": 6000,
+      "taxRate": 15,
+      "description": "Tax bracket for salaries between $4,001 and $6,000"
+    },
+    {
+      "name": "Bracket 4 - Medium-High Income",
+      "minSalary": 6001,
+      "maxSalary": 10000,
+      "taxRate": 20,
+      "description": "Tax bracket for salaries between $6,001 and $10,000"
+    },
+    {
+      "name": "Bracket 5 - High Income",
+      "minSalary": 10001,
+      "maxSalary": 999999999,
+      "taxRate": 25,
+      "description": "Highest tax bracket for salaries over $10,000"
+    }
+  ],
+  
+  "bonusRules": {
+    "performanceBonus": {
+      "description": "Performance-based bonus",
+      "eligibilityMonths": 6,
+      "maxPercentage": 20
+    },
+    "seniorityBonus": {
+      "description": "Seniority bonus based on years of service",
+      "rules": [
+        { "years": 1, "percentage": 2 },
+        { "years": 3, "percentage": 5 },
+        { "years": 5, "percentage": 10 },
+        { "years": 10, "percentage": 15 }
+      ]
+    },
+    "holidayBonus": {
+      "description": "Holiday bonus (paid in December)",
+      "amount": 500,
+      "applicableMonth": 12
+    }
+  },
+  
+  "deductionRules": {
+    "healthInsurance": {
+      "description": "Health insurance contribution",
+      "percentage": 3.5
+    },
+    "retirementPlan": {
+      "description": "Retirement plan contribution (401k equivalent)",
+      "percentage": 4.0,
+      "employerMatch": 2.0
+    }
+  },
+  
+  "calculationNotes": [
+    "All percentages are applied to gross salary (base salary + bonuses)",
+    "Social security is a flat rate applied to all employees",
+    "Tax brackets are progressive - only income within each bracket is taxed at that rate",
+    "Net salary = Gross salary - (Income tax + Social security + Deductions)"
+  ],
+  
+  "examples": [
+    {
+      "scenario": "Employee with $3,000 base salary and $500 bonus",
+      "baseSalary": 3000,
+      "bonus": 500,
+      "grossSalary": 3500,
+      "incomeTax": 350,
+      "socialSecurity": 227.5,
+      "netSalary": 2922.5
+    },
+    {
+      "scenario": "Employee with $8,000 base salary and $1,000 bonus",
+      "baseSalary": 8000,
+      "bonus": 1000,
+      "grossSalary": 9000,
+      "incomeTax": 1800,
+      "socialSecurity": 585,
+      "netSalary": 6615
+    }
+  ]
+}

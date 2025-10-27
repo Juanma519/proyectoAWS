@@ -1,0 +1,32 @@
+# AWS Region
+aws_region = "us-east-1"
+
+# Environment
+environment = "dev"
+
+# Project Name
+project_name = "aws-architecture"
+
+# VPC Configuration
+vpc_cidr             = "10.0.0.0/16"
+availability_zones   = ["us-east-1a", "us-east-1b"]
+public_subnet_cidrs  = ["10.0.101.0/24", "10.0.102.0/24"]
+private_subnet_cidrs = ["10.0.1.0/24", "10.0.2.0/24"]
+
+# RDS Configuration
+rds_instance_class  = "db.t3.micro"
+rds_database_name   = "appdb"
+rds_master_username = "admin"
+
+# RDS Master Password
+# IMPORTANT: Do not commit this file with the actual password!
+# Use one of these methods instead:
+#
+# Option 1: Environment variable (recommended for development)
+#   export TF_VAR_rds_master_password="YourSecurePassword123!"
+#
+# Option 2: AWS Secrets Manager (recommended for production)
+#   Create a secret in AWS Secrets Manager and reference it in Terraform
+#
+# Option 3: Uncomment and set the value (NOT RECOMMENDED - security risk)
+# rds_master_password = "CHANGE_ME_TO_A_SECURE_PASSWORD"
