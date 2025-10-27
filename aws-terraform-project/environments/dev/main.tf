@@ -129,7 +129,7 @@ module "rds" {
 
   identifier                 = "${var.project_name}-${var.environment}-employees"
   engine                     = "postgres"
-  engine_version             = "14.7"
+  engine_version             = "15.3"
   instance_class             = var.rds_instance_class
   allocated_storage          = 20
   max_allocated_storage      = 100
