@@ -61,17 +61,17 @@ module "dynamodb_payroll" {
   source = "../../modules/dynamodb"
 
   table_name   = local.payroll_table_name
-  hash_key     = "EmpleadoID"
-  range_key    = "SK"
+  hash_key     = "EntityId"
+  range_key    = "PeriodId"
   billing_mode = "PAY_PER_REQUEST"
 
   attributes = [
     {
-      name = "EmpleadoID"
+      name = "EntityId"
       type = "S"
     },
     {
-      name = "SK"
+      name = "PeriodId"
       type = "S"
     },
     {
@@ -294,6 +294,35 @@ module "lambda_payroll_calculator" {
 }
 
 # Lambda Function 3: Bank Payment Processor (DynamoDB Streams trigger)
+## Fake Bank API Lambda (separate function)
+module "lambda_fake_bank_api" {
+  source = "../../modules/lambda"
+
+  function_name = "${var.project_name}-${var.environment}-fake-bank-api"
+  description   = "Fake Bank API that returns 200/400 based on randint 0..6"
+  handler       = "index.handler"
+  runtime       = "nodejs18.x"
+  timeout       = 10
+  memory_size   = 128
+
+  source_path    = "${path.module}/../../lambda-functions/fake-bank-api"
+  create_package = true
+
+  environment_variables = {
+    ENVIRONMENT = var.environment
+  }
+
+  log_retention_days = 7
+
+  tags = merge(
+    local.common_tags,
+    {
+      Purpose = "FakeBankAPI"
+    }
+  )
+}
+
+## Consumer Lambda that reads DynamoDB Stream and invokes Fake Bank API
 module "lambda_bank_payment" {
   source = "../../modules/lambda"
 
@@ -308,9 +337,9 @@ module "lambda_bank_payment" {
   create_package = true
 
   environment_variables = {
-    DYNAMODB_TABLE_NAME = module.dynamodb_payroll.table_name
-    FAKE_BANK_API_URL   = "https://api.fakebank.com/payments"
-    ENVIRONMENT         = var.environment
+    DYNAMODB_TABLE_NAME     = module.dynamodb_payroll.table_name
+    FAKE_BANK_FUNCTION_NAME = module.lambda_fake_bank_api.function_name
+    ENVIRONMENT             = var.environment
   }
 
   policy_json = jsonencode({
@@ -334,6 +363,13 @@ module "lambda_bank_payment" {
           "dynamodb:ListStreams"
         ]
         Resource = "${module.dynamodb_payroll.table_arn}/stream/*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "lambda:InvokeFunction"
+        ]
+        Resource = module.lambda_fake_bank_api.function_arn
       }
     ]
   })
