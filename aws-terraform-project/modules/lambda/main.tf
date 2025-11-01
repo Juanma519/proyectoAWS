@@ -6,9 +6,14 @@ data "archive_file" "lambda_zip" {
   output_path = "${path.module}/.terraform/${var.function_name}.zip"
 }
 
-# IAM Role for Lambda
+locals {
+  role_is_external = var.existing_role_arn != null
+}
+
+# IAM Role for Lambda (created only if not using an external role)
 resource "aws_iam_role" "lambda" {
-  name = "${var.function_name}-role"
+  count = local.role_is_external ? 0 : 1
+  name  = "${var.function_name}-role"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -28,34 +33,36 @@ resource "aws_iam_role" "lambda" {
 
 # Attach VPC Execution Policy if Lambda is in VPC
 resource "aws_iam_role_policy_attachment" "lambda_vpc_execution" {
-  count      = var.vpc_config != null ? 1 : 0
-  role       = aws_iam_role.lambda.name
+  count      = (!local.role_is_external && var.vpc_config != null) ? 1 : 0
+  role       = aws_iam_role.lambda[0].name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
 }
 
 # Attach Basic Execution Policy
 resource "aws_iam_role_policy_attachment" "lambda_basic_execution" {
-  role       = aws_iam_role.lambda.name
+  count      = local.role_is_external ? 0 : 1
+  role       = aws_iam_role.lambda[0].name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
 # Custom IAM Policy for Lambda
 resource "aws_iam_role_policy" "lambda_policy" {
-  count  = var.policy_json != null ? 1 : 0
+  count  = (!local.role_is_external && var.policy_json != null) ? 1 : 0
   name   = "${var.function_name}-policy"
-  role   = aws_iam_role.lambda.id
+  role   = aws_iam_role.lambda[0].id
   policy = var.policy_json
 }
 
 # Attach additional IAM policies
 resource "aws_iam_role_policy_attachment" "additional" {
-  count      = length(var.additional_policy_arns)
-  role       = aws_iam_role.lambda.name
+  count      = local.role_is_external ? 0 : length(var.additional_policy_arns)
+  role       = aws_iam_role.lambda[0].name
   policy_arn = var.additional_policy_arns[count.index]
 }
 
 # CloudWatch Log Group
 resource "aws_cloudwatch_log_group" "lambda" {
+  count             = var.manage_log_group ? 1 : 0
   name              = "/aws/lambda/${var.function_name}"
   retention_in_days = var.log_retention_days
 
@@ -66,7 +73,7 @@ resource "aws_cloudwatch_log_group" "lambda" {
 resource "aws_lambda_function" "main" {
   function_name = var.function_name
   description   = var.description
-  role          = aws_iam_role.lambda.arn
+  role          = local.role_is_external ? var.existing_role_arn : aws_iam_role.lambda[0].arn
 
   filename         = var.create_package ? data.archive_file.lambda_zip[0].output_path : var.filename
   source_code_hash = var.create_package ? data.archive_file.lambda_zip[0].output_base64sha256 : var.source_code_hash
@@ -109,11 +116,6 @@ resource "aws_lambda_function" "main" {
       Name = var.function_name
     }
   )
-
-  depends_on = [
-    aws_cloudwatch_log_group.lambda,
-    aws_iam_role_policy_attachment.lambda_basic_execution
-  ]
 }
 
 # Lambda Event Source Mapping for SQS

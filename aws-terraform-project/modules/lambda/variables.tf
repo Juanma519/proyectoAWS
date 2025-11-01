@@ -101,6 +101,18 @@ variable "log_retention_days" {
   default     = 7
 }
 
+variable "existing_role_arn" {
+  description = "Use an existing IAM role ARN for the Lambda execution role. When set, the module will not create or attach IAM roles/policies."
+  type        = string
+  default     = null
+}
+
+variable "manage_log_group" {
+  description = "If true, create and manage the CloudWatch Logs log group. Set to false to let Lambda create it automatically (avoids AlreadyExists in restricted accounts)."
+  type        = bool
+  default     = true
+}
+
 variable "policy_json" {
   description = "An additional policy document as JSON to attach to the Lambda role"
   type        = string

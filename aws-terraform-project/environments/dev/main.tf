@@ -10,6 +10,10 @@ terraform {
       source  = "hashicorp/archive"
       version = "~> 2.0"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
   }
 }
 
@@ -44,9 +48,24 @@ module "vpc" {
 module "s3_payroll_rules" {
   source = "../../modules/s3"
 
-  bucket_name         = "${var.project_name}-${var.environment}-payroll-rules"
+  # Use a short random suffix to avoid global S3 name collisions
+  bucket_name         = "${var.project_name}-${var.environment}-payroll-rules-${random_string.bucket_suffix.result}"
   versioning_enabled  = true
   block_public_access = true
+
+  # Grant read access to the pre-existing execution role via bucket policy (optional, improves least privilege)
+  bucket_policy = var.lambda_execution_role_arn != null ? jsonencode({
+    Version = "2012-10-17",
+    Statement = [
+      {
+        Sid      : "AllowLabRoleRead",
+        Effect   : "Allow",
+        Principal: { AWS: var.lambda_execution_role_arn },
+        Action   : ["s3:GetObject"],
+        Resource : ["arn:aws:s3:::${var.project_name}-${var.environment}-payroll-rules-${random_string.bucket_suffix.result}/*"]
+      }
+    ]
+  }) : null
 
   tags = merge(
     local.common_tags,
@@ -54,6 +73,15 @@ module "s3_payroll_rules" {
       Purpose = "PayrollTaxRules"
     }
   )
+}
+
+# Random suffix to ensure global uniqueness for the S3 bucket name
+resource "random_string" "bucket_suffix" {
+  length  = 6
+  lower   = true
+  upper   = false
+  numeric = true
+  special = false
 }
 
 # DynamoDB Table Module - Payroll Records with Streams
@@ -115,6 +143,25 @@ module "sqs_employee_queue" {
   enable_dlq                 = true
   max_receive_count          = 3
 
+  # Allow the existing execution role to interact with the queue if IAM cannot be edited
+  queue_policy = var.lambda_execution_role_arn != null ? jsonencode({
+    Version = "2012-10-17",
+    Statement = [
+      {
+        Sid      : "AllowLabRoleSendReceive",
+        Effect   : "Allow",
+        Principal: { AWS: var.lambda_execution_role_arn },
+        Action   : [
+          "sqs:SendMessage",
+          "sqs:ReceiveMessage",
+          "sqs:DeleteMessage",
+          "sqs:GetQueueAttributes"
+        ],
+        Resource : "*"
+      }
+    ]
+  }) : null
+
   tags = merge(
     local.common_tags,
     {
@@ -127,9 +174,10 @@ module "sqs_employee_queue" {
 module "rds" {
   source = "../../modules/rds"
 
-  identifier                 = "${var.project_name}-${var.environment}-employees"
-  engine                     = "postgres"
-  engine_version             = "15.3"
+  identifier = "${var.project_name}-${var.environment}-employees"
+  engine     = "postgres"
+  # Let AWS choose a supported Aurora PostgreSQL version
+  engine_version             = null
   instance_class             = var.rds_instance_class
   allocated_storage          = 20
   max_allocated_storage      = 100
@@ -143,6 +191,12 @@ module "rds" {
   deletion_protection        = var.environment == "prod" ? true : false
   enable_event_notifications = false # Not needed for payroll system
   environment                = var.environment
+  # Allow the existing execution role to read the Secrets Manager secret via resource policy
+  secret_reader_principal_arn = var.lambda_execution_role_arn
+
+  # Serverless v2 scaling (required for Data API HTTP endpoint support)
+  serverlessv2_min_capacity = var.serverlessv2_min_capacity
+  serverlessv2_max_capacity = var.serverlessv2_max_capacity
 
   tags = merge(
     local.common_tags,
@@ -170,6 +224,10 @@ module "lambda_employee_extractor" {
     subnet_ids         = module.vpc.private_subnet_ids
     security_group_ids = [module.vpc.lambda_security_group_id]
   }
+
+  # Use existing execution role from Academy account and avoid managing log group to prevent AlreadyExists
+  existing_role_arn = var.lambda_execution_role_arn
+  manage_log_group  = false
 
   environment_variables = {
     DB_CLUSTER_ARN = module.rds.cluster_arn
@@ -236,6 +294,9 @@ module "lambda_payroll_calculator" {
     subnet_ids         = module.vpc.private_subnet_ids
     security_group_ids = [module.vpc.lambda_security_group_id]
   }
+
+  existing_role_arn = var.lambda_execution_role_arn
+  manage_log_group  = false
 
   environment_variables = {
     DYNAMODB_TABLE_NAME = module.dynamodb_payroll.table_name
@@ -312,6 +373,9 @@ module "lambda_bank_payment" {
     FAKE_BANK_API_URL   = "https://api.fakebank.com/payments"
     ENVIRONMENT         = var.environment
   }
+
+  existing_role_arn = var.lambda_execution_role_arn
+  manage_log_group  = false
 
   policy_json = jsonencode({
     Version = "2012-10-17"

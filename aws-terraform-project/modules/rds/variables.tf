@@ -10,15 +10,16 @@ variable "engine" {
 }
 
 variable "engine_version" {
-  description = "The engine version to use"
+  description = "The engine version to use (null = let AWS pick a supported default)"
   type        = string
-  default     = "14.7"
+  default     = null
 }
 
 variable "instance_class" {
   description = "The instance type of the RDS instance"
   type        = string
-  default     = "db.t3.micro"
+  # Aurora Serverless v2 uses 'db.serverless'. For provisioned, use a compatible class.
+  default     = "db.serverless"
 }
 
 variable "allocated_storage" {
@@ -165,6 +166,24 @@ variable "enable_event_notifications" {
   description = "Enable EventBridge notifications for RDS events"
   type        = bool
   default     = true
+}
+
+variable "serverlessv2_min_capacity" {
+  description = "Minimum ACU capacity for Aurora Serverless v2 (set both min and max to enable)."
+  type        = number
+  default     = 0.5
+}
+
+variable "serverlessv2_max_capacity" {
+  description = "Maximum ACU capacity for Aurora Serverless v2 (set both min and max to enable)."
+  type        = number
+  default     = 2
+}
+
+variable "secret_reader_principal_arn" {
+  description = "Optional principal ARN (role/user) allowed to read the generated Secrets Manager secret via resource policy. Useful in restricted accounts."
+  type        = string
+  default     = null
 }
 
 variable "tags" {

@@ -27,6 +27,14 @@ resource "aws_rds_cluster" "main" {
   skip_final_snapshot     = var.skip_final_snapshot
   backup_retention_period = var.backup_retention_period
 
+  dynamic "serverlessv2_scaling_configuration" {
+    for_each = (var.serverlessv2_min_capacity != null && var.serverlessv2_max_capacity != null) ? [1] : []
+    content {
+      min_capacity = var.serverlessv2_min_capacity
+      max_capacity = var.serverlessv2_max_capacity
+    }
+  }
+
   tags = var.tags
 }
 
@@ -43,8 +51,10 @@ resource "aws_rds_cluster_instance" "main" {
 
 # Secret de conexión para Data API
 resource "aws_secretsmanager_secret" "rds" {
-  name = "/${var.environment}/${var.identifier}/aurora-credentials"
-  tags = var.tags
+  # Use a prefix so creation never collides with a previous leftover secret
+  name_prefix              = "/${var.environment}/${var.identifier}/aurora-credentials-"
+  recovery_window_in_days  = 0
+  tags                     = var.tags
 }
 
 resource "aws_secretsmanager_secret_version" "rds" {
@@ -58,6 +68,24 @@ resource "aws_secretsmanager_secret_version" "rds" {
     dbClusterIdentifier = aws_rds_cluster.main.id
     dbname              = var.database_name
     resourceArn         = aws_rds_cluster.main.arn
+  })
+}
+
+# Optional resource policy to allow a specific principal to read the secret
+resource "aws_secretsmanager_secret_policy" "allow_reader" {
+  count     = var.secret_reader_principal_arn != null ? 1 : 0
+  secret_arn = aws_secretsmanager_secret.rds.arn
+  policy     = jsonencode({
+    Version = "2012-10-17",
+    Statement = [
+      {
+        Sid      = "AllowSecretRead",
+        Effect   = "Allow",
+        Principal= { AWS = var.secret_reader_principal_arn },
+        Action   = ["secretsmanager:GetSecretValue"],
+        Resource = aws_secretsmanager_secret.rds.arn
+      }
+    ]
   })
 }
 

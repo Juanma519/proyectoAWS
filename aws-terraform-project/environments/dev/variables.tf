@@ -45,7 +45,8 @@ variable "private_subnet_cidrs" {
 variable "rds_instance_class" {
   description = "RDS instance class"
   type        = string
-  default     = "db.t3.micro"
+  # Para Data API usamos Aurora Serverless v2
+  default     = "db.serverless"
 }
 
 variable "rds_database_name" {
@@ -57,11 +58,30 @@ variable "rds_database_name" {
 variable "rds_master_username" {
   description = "Master username for RDS"
   type        = string
-  default     = "admin"
+  default     = "dbmaster"
+}
+
+variable "serverlessv2_min_capacity" {
+  description = "Aurora Serverless v2 min ACU"
+  type        = number
+  default     = 0.5
+}
+
+variable "serverlessv2_max_capacity" {
+  description = "Aurora Serverless v2 max ACU"
+  type        = number
+  default     = 2
 }
 
 variable "rds_master_password" {
   description = "Master password for RDS"
   type        = string
   sensitive   = true
+}
+
+# Existing IAM role to use for Lambda execution (academy accounts without IAM create permissions)
+variable "lambda_execution_role_arn" {
+  description = "Existing IAM role ARN for Lambda execution (must trust lambda.amazonaws.com and have needed permissions or be granted via resource policies)."
+  type        = string
+  default     = null
 }

@@ -25,22 +25,22 @@ output "function_invoke_arn" {
 
 output "role_arn" {
   description = "The ARN of the IAM role created for the Lambda function"
-  value       = aws_iam_role.lambda.arn
+  value       = length(aws_iam_role.lambda) > 0 ? aws_iam_role.lambda[0].arn : var.existing_role_arn
 }
 
 output "role_name" {
   description = "The name of the IAM role created for the Lambda function"
-  value       = aws_iam_role.lambda.name
+  value       = length(aws_iam_role.lambda) > 0 ? aws_iam_role.lambda[0].name : null
 }
 
 output "log_group_name" {
   description = "The name of the CloudWatch log group for the Lambda function"
-  value       = aws_cloudwatch_log_group.lambda.name
+  value       = var.manage_log_group ? aws_cloudwatch_log_group.lambda[0].name : "/aws/lambda/${var.function_name}"
 }
 
 output "log_group_arn" {
   description = "The ARN of the CloudWatch log group for the Lambda function"
-  value       = aws_cloudwatch_log_group.lambda.arn
+  value       = var.manage_log_group ? aws_cloudwatch_log_group.lambda[0].arn : null
 }
 
 output "alias_arn" {
