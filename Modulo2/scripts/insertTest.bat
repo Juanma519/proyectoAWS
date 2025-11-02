@@ -1,7 +1,8 @@
 @echo off
 echo Enviando mensajes a la cola SQS...
 :: Pon el URL de tu Queue
-set QUEUE_URL=https://sqs.us-east-1.amazonaws.com/833956330970/proyectoAWS-EjecucionSalario
+set QUEUE_URL=
+
 
 aws sqs send-message --queue-url %QUEUE_URL% --message-body "{\"EmpleadoId\": 1, \"EmpleadoNombre\": \"Ana Torres\", \"EmpleadoCuenta\": \"384920\", \"EmpleadoSalarioPesos\": 75000, \"EmpleadoBonificacionTipo\": 1}"
 aws sqs send-message --queue-url %QUEUE_URL% --message-body "{\"EmpleadoId\": 2, \"EmpleadoNombre\": \"Carlos Ruiz\", \"EmpleadoCuenta\": \"105837\", \"EmpleadoSalarioPesos\": 82000, \"EmpleadoBonificacionTipo\": 0}"

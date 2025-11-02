@@ -1,7 +1,6 @@
 @echo off
 :: Nombre del bucket de destino
-SET BUCKET=ejecucion-sueldos-balde-impuestos-bonificaciones
-
+SET BUCKET=
 :: Carpeta local donde están los CSV
 SET CARPETA_LOCAL=C:\Users\Marcos Montenegro\Documents\GitHub\proyectoAWS\Modulo2\csv
 
