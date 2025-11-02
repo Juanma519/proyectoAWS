@@ -5,6 +5,7 @@ Sistema automatizado de procesamiento de nómina mensual construido con servicio
 ## 📋 Descripción General
 
 Este proyecto implementa un sistema completo de procesamiento de nómina que:
+
 - **Extrae** datos de empleados desde una base de datos RDS PostgreSQL
 - **Calcula** nóminas aplicando reglas fiscales almacenadas en S3
 - **Procesa** pagos mediante una API bancaria simulada (FakeAPI)
@@ -25,6 +26,7 @@ Este proyecto implementa un sistema completo de procesamiento de nómina que:
 ## 📊 Esquema de Datos
 
 ### DynamoDB - Tabla de Nómina
+
 ```
 PK: EmpleadoID (String)         # ID único del empleado
 SK: PAYROLL#YYYY-MM (String)    # Período de nómina
@@ -45,6 +47,7 @@ FechaProcesamiento: String
 ```
 
 ### RDS - Tabla empleados
+
 ```sql
 CREATE TABLE empleados (
     empleado_id SERIAL PRIMARY KEY,
@@ -72,33 +75,38 @@ CREATE TABLE empleados (
 ### Instalación
 
 1. **Clonar el repositorio**
+
    ```bash
    git clone <repository-url>
    cd aws-terraform-project
    ```
 
 2. **Configurar variables de entorno**
+
    ```bash
    cd environments/dev
    cp terraform.tfvars.example terraform.tfvars
    ```
 
 3. **Inicializar Terraform**
+
    ```bash
    terraform init
    ```
 
 4. **Desplegar infraestructura**
+
    ```bash
    terraform plan
    terraform apply
    ```
 
 5. **Inicializar base de datos RDS**
+
    ```bash
    # Obtener endpoint de RDS
    RDS_ENDPOINT=$(terraform output -raw rds_endpoint)
-   
+
    # Ejecutar script de inicialización
    psql -h $RDS_ENDPOINT -U admin -d appdb -f ../../scripts/init-rds.sql
    ```
@@ -112,6 +120,7 @@ CREATE TABLE empleados (
 ## 🧪 Pruebas
 
 ### Prueba Manual del Flujo Completo
+
 ```bash
 ./scripts/test-payroll-flow.sh
 ```
@@ -119,18 +128,21 @@ CREATE TABLE empleados (
 ### Pruebas Individuales
 
 1. **Trigger manual de nómina**
+
    ```bash
    LAMBDA_NAME=$(terraform output -json lambda_function_names | jq -r '.employee_extractor')
    aws lambda invoke --function-name $LAMBDA_NAME --payload '{}' output.json
    ```
 
 2. **Verificar mensajes en SQS**
+
    ```bash
    QUEUE_URL=$(terraform output -raw sqs_employee_queue_url)
    aws sqs receive-message --queue-url $QUEUE_URL
    ```
 
 3. **Consultar registros de nómina**
+
    ```bash
    TABLE_NAME=$(terraform output -raw dynamodb_payroll_table_name)
    aws dynamodb scan --table-name $TABLE_NAME --max-items 5
@@ -141,12 +153,12 @@ CREATE TABLE empleados (
    aws logs tail /aws/lambda/<function-name> --follow
    ```
 
-
 ## 💰 Reglas impositivas
 
 Las reglas fiscales se almacenan en `payroll-rules/tax-rules.json`:
 
 ### Tramos Impositivos (Progressive Tax)
+
 - $0 - $2,000: 5%
 - $2,001 - $4,000: 10%
 - $4,001 - $6,000: 15%
@@ -154,11 +166,13 @@ Las reglas fiscales se almacenan en `payroll-rules/tax-rules.json`:
 - $10,001+: 25%
 
 ### Deducciones
+
 - **Seguridad Social**: 6.5% del salario bruto
 - **Seguro de Salud**: $150/mes
 - **Plan de Retiro**: $200/mes
 
 ### Bonificaciones
+
 - **Desempeño**: 5% del salario base
 - **Antigüedad**: $100 por año de servicio
 - **Festivos**: $300
@@ -166,13 +180,16 @@ Las reglas fiscales se almacenan en `payroll-rules/tax-rules.json`:
 ## 🔄 Flujo de Procesamiento
 
 1. **Trigger Mensual (Day 1 @ 00:00 UTC)**
+
    - EventBridge dispara Lambda Employee Extractor
 
 2. **Extracción de Empleados**
+
    - Lambda consulta RDS para empleados activos
    - Envía cada empleado a SQS con metadata del mes
 
 3. **Cálculo de Nómina**
+
    - Lambda Payroll Calculator consume mensajes de SQS
    - Obtiene reglas fiscales de S3 (con caché de 5 minutos)
    - Calcula salario neto aplicando impuestos y deducciones
@@ -187,6 +204,7 @@ Las reglas fiscales se almacenan en `payroll-rules/tax-rules.json`:
 ## 📊 Monitoreo
 
 ### CloudWatch Logs
+
 ```bash
 # Lambda Extractor
 aws logs tail /aws/lambda/<env>-employee-extractor --follow
@@ -199,12 +217,14 @@ aws logs tail /aws/lambda/<env>-bank-payment --follow
 ```
 
 ### Métricas
+
 - **Lambda Invocations**: Número de invocaciones por función
 - **Lambda Errors**: Errores durante ejecución
 - **SQS Messages**: Mensajes en cola
 - **DynamoDB Read/Write Capacity**: Uso de capacidad
 
 ### Alarmas Recomendadas
+
 - Lambda errors > 5% en 5 minutos
 - SQS DLQ messages > 0
 - DynamoDB throttled requests > 0
@@ -221,6 +241,7 @@ aws logs tail /aws/lambda/<env>-bank-payment --follow
 ## 💰 Costos Estimados
 
 **Ambiente Dev (mensual):**
+
 - RDS db.t3.micro: ~$15
 - Lambda (3 funciones, 1 ejecución/mes): <$1
 - DynamoDB (PAY_PER_REQUEST): ~$1
@@ -229,6 +250,7 @@ aws logs tail /aws/lambda/<env>-bank-payment --follow
 - **Total: ~$50/mes**
 
 **Optimizaciones:**
+
 - Usar RDS Aurora Serverless v2 para dev
 - Remover NAT Gateway si no se necesita internet
 - Usar VPC Endpoints para reducir costos de transferencia
@@ -236,6 +258,7 @@ aws logs tail /aws/lambda/<env>-bank-payment --follow
 ## 🛠️ Mantenimiento
 
 ### Actualizar Reglas impositivas
+
 ```bash
 # Editar payroll-rules/tax-rules.json
 # Subir a S3
@@ -246,6 +269,7 @@ aws s3 cp payroll-rules/tax-rules.json s3://$BUCKET/tax-rules.json
 ```
 
 ### Agregar Empleados
+
 ```bash
 # Conectar a RDS
 psql -h <rds-endpoint> -U admin -d appdb
@@ -256,6 +280,7 @@ VALUES ('Juan', 'Pérez', 'ACC-1001', 3500.00, 500.00, 'Tecnología', 'Desarroll
 ```
 
 ### Cambiar Horario de Nómina
+
 ```bash
 # Editar environments/dev/main.tf
 # Buscar: schedule_expression = "cron(0 0 1 * ? *)"

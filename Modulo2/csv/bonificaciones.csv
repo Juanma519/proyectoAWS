@@ -1,0 +1,5 @@
+,bonificacion,razon,porcentaje
+0,-1,NoAplicaBonificacion,1.0
+1,0,NoCumplioExpectativas,1.0
+2,1,CumplioExpectativas,1.15
+3,2,SobrepasoExpectativas,1.3
