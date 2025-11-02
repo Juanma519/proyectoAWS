@@ -11,21 +11,6 @@ Este proyecto implementa un sistema completo de procesamiento de nómina que:
 - **Actualiza** estados de pago en DynamoDB
 - **Programa** ejecución automática el día 1 de cada mes a medianoche
 
-## 🏗️ Arquitectura
-
-```
-EventBridge (Cron)  →  Lambda 1 (Extractor)  →  SQS  →  Lambda 2 (Calculator)  →  DynamoDB
-                              ↓                                    ↓                    ↓
-                            RDS                                  S3                  Streams
-                       (Empleados)                          (Tax Rules)                ↓
-                                                                              Lambda 3 (Bank Payment)
-                                                                                        ↓
-                                                                                  FakeAPI Bank
-                                                                                        ↓
-                                                                                   DynamoDB
-                                                                               (Update Status)
-```
-
 ### Componentes Principales
 
 1. **EventBridge**: Programador mensual (`cron(0 0 1 * ? *)`)
@@ -157,39 +142,8 @@ CREATE TABLE empleados (
    aws logs tail /aws/lambda/<function-name> --follow
    ```
 
-## 📁 Estructura del Proyecto
 
-```
-.
-├── environments/
-│   └── dev/
-│       ├── main.tf              # Configuración principal del ambiente
-│       ├── variables.tf         # Variables del ambiente
-│       ├── outputs.tf           # Outputs del ambiente
-│       └── terraform.tfvars     # Valores de variables (gitignored)
-├── modules/
-│   ├── vpc/                     # Módulo VPC
-│   ├── lambda/                  # Módulo Lambda
-│   ├── dynamodb/                # Módulo DynamoDB
-│   ├── s3/                      # Módulo S3
-│   ├── sqs/                     # Módulo SQS
-│   ├── rds/                     # Módulo RDS
-│   └── eventbridge/             # Módulo EventBridge
-├── lambda-functions/
-│   ├── function1/               # Employee Data Extractor
-│   ├── function2/               # Payroll Calculator
-│   └── function3/               # Bank Payment Processor
-├── payroll-rules/
-│   └── tax-rules.json           # Reglas fiscales y de cálculo
-├── scripts/
-│   ├── deploy.sh                # Script de despliegue
-│   ├── destroy.sh               # Script de destrucción
-│   ├── init-rds.sql             # Inicialización de base de datos
-│   └── test-payroll-flow.sh     # Pruebas del flujo completo
-└── README.md
-```
-
-## 💰 Reglas Fiscales
+## 💰 Reglas impositivas
 
 Las reglas fiscales se almacenan en `payroll-rules/tax-rules.json`:
 
@@ -282,7 +236,7 @@ aws logs tail /aws/lambda/<env>-bank-payment --follow
 
 ## 🛠️ Mantenimiento
 
-### Actualizar Reglas Fiscales
+### Actualizar Reglas impositivas
 ```bash
 # Editar payroll-rules/tax-rules.json
 # Subir a S3
@@ -310,53 +264,3 @@ VALUES ('Juan', 'Pérez', 'ACC-1001', 3500.00, 500.00, 'Tecnología', 'Desarroll
 # Aplicar cambios
 terraform apply
 ```
-
-## 🐛 Troubleshooting
-
-### Lambda no puede acceder a RDS
-- ✅ Verificar Security Groups
-- ✅ Confirmar que Lambda está en la misma VPC
-- ✅ Revisar credenciales en Secrets Manager
-
-### Mensajes quedan en DLQ
-- ✅ Revisar logs de Lambda Calculator
-- ✅ Verificar formato de mensajes en SQS
-- ✅ Confirmar reglas fiscales en S3
-
-### Pagos no se procesan
-- ✅ Verificar que DynamoDB Streams está habilitado
-- ✅ Confirmar filtro de eventos en Lambda
-- ✅ Revisar logs de Lambda Bank Payment
-
-## 📚 Referencias
-
-- [AWS Lambda Developer Guide](https://docs.aws.amazon.com/lambda/)
-- [DynamoDB Streams](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.html)
-- [EventBridge Scheduler](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-create-rule-schedule.html)
-- [Terraform AWS Provider](https://registry.terraform.io/providers/hashicorp/aws/latest/docs)
-
-## 📄 Licencia
-
-MIT License - Ver archivo LICENSE para detalles
-
-## 👥 Contribuciones
-
-Las contribuciones son bienvenidas. Por favor:
-1. Fork el repositorio
-2. Crea una rama feature (`git checkout -b feature/nueva-funcionalidad`)
-3. Commit tus cambios (`git commit -am 'Agrega nueva funcionalidad'`)
-4. Push a la rama (`git push origin feature/nueva-funcionalidad`)
-5. Abre un Pull Request
-
-## 📧 Contacto
-
-Para preguntas o soporte, por favor abre un issue en el repositorio.
-
----
-
-**Nota**: Este es un proyecto de demostración. Para producción, considera agregar:
-- Multi-región deployment
-- Disaster recovery procedures
-- Comprehensive error handling
-- Audit logging
-- Compliance requirements (SOC2, GDPR, etc.)

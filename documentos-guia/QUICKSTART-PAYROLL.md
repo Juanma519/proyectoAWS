@@ -74,7 +74,7 @@ private_subnet_cidrs = ["10.0.11.0/24", "10.0.12.0/24"]
 rds_instance_class  = "db.t3.micro"
 rds_database_name   = "appdb"
 rds_master_username = "admin"
-rds_master_password = "ChangeMe123!"  # ⚠️ Cambiar por contraseña segura
+rds_master_password = "YourSecurePassword123!"
 ```
 
 ### Paso 2: Inicializar Terraform
@@ -446,26 +446,3 @@ terraform destroy -target=module.lambda_bank_payment
 - **Referencia de Comandos**: `COMMANDS.md`
 - **Resumen del Proyecto**: `SUMMARY-PAYROLL.md`
 
----
-
-## 🎉 ¡Listo!
-
-Tu sistema de procesamiento de nómina está:
-
-- ✅ **Desplegado** en AWS
-- ✅ **Configurado** con 20 empleados de prueba
-- ✅ **Programado** para ejecución mensual automática
-- ✅ **Probado** y funcionando
-
-### Próximos Pasos
-
-1. **Agregar más empleados** a RDS
-2. **Personalizar reglas fiscales** en S3
-3. **Configurar alertas** en CloudWatch
-4. **Revisar costos** en AWS Cost Explorer
-
----
-
-**¿Problemas?** Consulta la sección de Troubleshooting o revisa `README-PAYROLL.md`
-
-**Última actualización**: 2024-01-20

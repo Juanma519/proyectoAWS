@@ -1,6 +1,6 @@
 # 📝 Referencia de Comandos - Sistema de Nómina
 
-Comandos útiles para operación y mantenimiento del sistema de procesamiento de nómina.
+Comandos útiles para usar y mantener el sistema:
 
 ---
 
@@ -80,7 +80,7 @@ terraform state rm module.lambda_employee_extractor
 ```bash
 # Obtener endpoint
 RDS_ENDPOINT=$(terraform output -raw rds_endpoint)
-RDS_PASSWORD="ChangeMe123!"  # Tu contraseña
+RDS_PASSWORD="YourSecurePassword123!"
 
 # Conectar con psql
 PGPASSWORD="$RDS_PASSWORD" psql -h $RDS_ENDPOINT -U admin -d appdb
@@ -705,5 +705,4 @@ aws secretsmanager update-secret \
 
 ---
 
-**Última actualización**: 2024-01-20  
 **Versión**: 1.0
