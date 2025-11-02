@@ -81,7 +81,6 @@ CREATE TABLE empleados (
    ```bash
    cd environments/dev
    cp terraform.tfvars.example terraform.tfvars
-   # Editar terraform.tfvars con tus configuraciones
    ```
 
 3. **Inicializar Terraform**
