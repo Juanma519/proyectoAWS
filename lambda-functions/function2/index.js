@@ -147,8 +147,8 @@ async function saveToDynamoDB(employeeData, calculation) {
     const tableName = process.env.DYNAMODB_TABLE_NAME;
     
     const item = {
-        EmpleadoID: String(employeeData.empleadoId), // PK
-        SK: `PAYROLL#${employeeData.processingMonth}`, // SK
+        EntityId: String(employeeData.empleadoId), // PK
+        PeriodId: `PAYROLL#${employeeData.processingMonth}`, // SK
         Nombre: employeeData.nombre,
         Apellido: employeeData.apellido,
         CuentaBancaria: employeeData.cuentaBancaria,
@@ -172,7 +172,7 @@ async function saveToDynamoDB(employeeData, calculation) {
     };
     
     await docClient.put(params);
-    console.log(`Saved to DynamoDB: EmpleadoID=${item.EmpleadoID}, SK=${item.SK}`);
+    console.log(`Saved to DynamoDB: EntityId=${item.EntityId}, PeriodId=${item.PeriodId}`);
 }
 
 /**
