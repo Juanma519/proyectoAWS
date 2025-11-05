@@ -296,3 +296,5 @@ terraform apply
 - | Marcos Montenegro | [@MontenegroMarcos](https://github.com/MontenegroMarcos)
 
 - | Ignacio Franco | [@nachofranco17](https://github.com/nachofranco17)
+
+- | Andrés Lolo
