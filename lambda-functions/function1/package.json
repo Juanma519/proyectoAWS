@@ -1,11 +1,12 @@
 {
   "name": "employee-data-extractor",
   "version": "1.0.0",
-  "description": "Lambda function to extract employee data from RDS and publish to SQS for payroll processing",
+  "description": "Lambda function to extract employee data from PostgreSQL RDS and publish to SQS for payroll processing",
   "main": "index.js",
   "dependencies": {
-    "@aws-sdk/client-rds-data": "^3.470.0",
-    "@aws-sdk/client-sqs": "^3.470.0"
+    "@aws-sdk/client-sqs": "^3.470.0",
+    "@aws-sdk/client-secrets-manager": "^3.470.0",
+    "pg": "^8.11.3"
   },
   "devDependencies": {},
   "scripts": {

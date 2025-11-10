@@ -28,7 +28,7 @@ exports.handler = async (event) => {
     for (const record of event.Records) {
         try {
             const employeeData = JSON.parse(record.body);
-            console.log('Processing employee:', employeeData.empleadoId);
+            console.log('Processing employee:', employeeData.employee_id || employeeData.empleadoId);
             
             // Get tax rules from S3 (with caching)
             const taxRules = await getTaxRules();
@@ -39,13 +39,14 @@ exports.handler = async (event) => {
             // Save to DynamoDB with status 'ListoParaPagar'
             await saveToDynamoDB(employeeData, calculation);
             
+            const employeeId = employeeData.employee_id || employeeData.empleadoId;
             results.push({
-                empleadoId: employeeData.empleadoId,
+                empleadoId: employeeId,
                 status: 'success',
                 salarioNeto: calculation.salarioNeto
             });
             
-            console.log(`Employee ${employeeData.empleadoId} processed successfully`);
+            console.log(`Employee ${employeeId} processed successfully`);
             
         } catch (error) {
             console.error('Error processing employee:', error);
@@ -105,33 +106,35 @@ async function getTaxRules() {
  * Calculate net salary applying taxes and bonuses
  */
 function calculateNetSalary(employeeData, taxRules) {
-    const { salarioBase, bonificacion } = employeeData;
+    // Support both old format (salarioBase, bonificacion) and new format (salary)
+    const salary = employeeData.salary || employeeData.salarioBase || 0;
+    const bonus = employeeData.bonus || employeeData.bonificacion || 0;
     
     // Calculate gross salary (base + bonus)
-    const salarioBruto = salarioBase + bonificacion;
+    const grossSalary = salary + bonus;
     
     // Find applicable tax bracket
     const taxBracket = taxRules.taxBrackets.find(bracket => 
-        salarioBruto >= bracket.minSalary && 
-        salarioBruto <= bracket.maxSalary
+        grossSalary >= bracket.minSalary && 
+        grossSalary <= bracket.maxSalary
     ) || taxRules.taxBrackets[taxRules.taxBrackets.length - 1];
     
     // Calculate taxes
-    const impuestoRenta = salarioBruto * (taxBracket.taxRate / 100);
-    const seguroSocial = salarioBruto * (taxRules.socialSecurityRate / 100);
-    const totalImpuestos = impuestoRenta + seguroSocial;
+    const incomeTax = grossSalary * (taxBracket.taxRate / 100);
+    const socialSecurity = grossSalary * (taxRules.socialSecurityRate / 100);
+    const totalTaxes = incomeTax + socialSecurity;
     
     // Calculate net salary
-    const salarioNeto = salarioBruto - totalImpuestos;
+    const netSalary = grossSalary - totalTaxes;
     
     const calculation = {
-        salarioBase,
-        bonificacion,
-        salarioBruto,
-        impuestoRenta: parseFloat(impuestoRenta.toFixed(2)),
-        seguroSocial: parseFloat(seguroSocial.toFixed(2)),
-        totalImpuestos: parseFloat(totalImpuestos.toFixed(2)),
-        salarioNeto: parseFloat(salarioNeto.toFixed(2)),
+        salarioBase: salary,
+        bonificacion: bonus,
+        salarioBruto: grossSalary,
+        impuestoRenta: parseFloat(incomeTax.toFixed(2)),
+        seguroSocial: parseFloat(socialSecurity.toFixed(2)),
+        totalImpuestos: parseFloat(totalTaxes.toFixed(2)),
+        salarioNeto: parseFloat(netSalary.toFixed(2)),
         tasaImpositiva: taxBracket.taxRate,
         calculationDate: new Date().toISOString()
     };
@@ -146,12 +149,21 @@ function calculateNetSalary(employeeData, taxRules) {
 async function saveToDynamoDB(employeeData, calculation) {
     const tableName = process.env.DYNAMODB_TABLE_NAME;
     
+    // Support both old and new data formats
+    const employeeId = employeeData.employee_id || employeeData.empleadoId;
+    const firstName = employeeData.first_name || employeeData.nombre;
+    const lastName = employeeData.last_name || employeeData.apellido;
+    const email = employeeData.email || employeeData.cuentaBancaria; // Using email as identifier
+    const processingMonth = employeeData.processing_month || employeeData.processingMonth;
+    
     const item = {
-        EntityId: String(employeeData.empleadoId), // PK
-        PeriodId: `PAYROLL#${employeeData.processingMonth}`, // SK
-        Nombre: employeeData.nombre,
-        Apellido: employeeData.apellido,
-        CuentaBancaria: employeeData.cuentaBancaria,
+        EntityId: String(employeeId), // PK
+        PeriodId: `PAYROLL#${processingMonth}`, // SK
+        Nombre: firstName,
+        Apellido: lastName,
+        Email: email,
+        Department: employeeData.department,
+        Position: employeeData.position,
         SalarioBase: calculation.salarioBase,
         Bonificacion: calculation.bonificacion,
         SalarioBruto: calculation.salarioBruto,
@@ -162,7 +174,7 @@ async function saveToDynamoDB(employeeData, calculation) {
         TasaImpositiva: calculation.tasaImpositiva,
         EstadoPago: 'ListoParaPagar', // Trigger for next Lambda
         FechaCalculo: calculation.calculationDate,
-        MesProcesamiento: employeeData.processingMonth,
+        MesProcesamiento: processingMonth,
         TTL: Math.floor(Date.now() / 1000) + (365 * 24 * 60 * 60) // 1 year
     };
     

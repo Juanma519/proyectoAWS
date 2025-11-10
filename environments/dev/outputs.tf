@@ -59,8 +59,13 @@ output "sqs_employee_queue_name" {
 
 # RDS Outputs - Employee Database
 output "rds_endpoint" {
-  description = "The RDS endpoint (Aurora cluster writer endpoint)"
-  value       = module.rds.cluster_endpoint
+  description = "The RDS instance endpoint"
+  value       = module.rds.instance_endpoint
+}
+
+output "rds_address" {
+  description = "The RDS instance address (hostname)"
+  value       = module.rds.instance_address
 }
 
 output "rds_database_name" {
@@ -104,7 +109,7 @@ output "payroll_system_summary" {
   value = {
     environment       = var.environment
     payroll_table     = module.dynamodb_payroll.table_name
-    employee_database = module.rds.cluster_endpoint
+    employee_database = module.rds.instance_endpoint
     tax_rules_bucket  = module.s3_payroll_rules.bucket_name
     employee_queue    = module.sqs_employee_queue.queue_name
     monthly_schedule  = "1st day of each month at 00:00 UTC"

@@ -30,7 +30,8 @@ exports.handler = async (event) => {
                     const entityId = newImage.EntityId.S;
                     const periodId = newImage.PeriodId.S;
                     const salarioNeto = parseFloat(newImage.SalarioNeto.N);
-                    const cuentaBancaria = newImage.CuentaBancaria.S;
+                    // Use Email as account identifier (or CuentaBancaria if available)
+                    const accountIdentifier = newImage.Email?.S || newImage.CuentaBancaria?.S || `account-${entityId}`;
                     
                     console.log(`Processing payment for EntityId: ${entityId}, Amount: ${salarioNeto}`);
                     
@@ -40,7 +41,7 @@ exports.handler = async (event) => {
                         FunctionName: functionName,
                         InvocationType: 'RequestResponse',
                         Payload: Buffer.from(JSON.stringify({
-                            accountNumber: cuentaBancaria,
+                            accountNumber: accountIdentifier,
                             amount: salarioNeto,
                             employeeId: entityId
                         }))

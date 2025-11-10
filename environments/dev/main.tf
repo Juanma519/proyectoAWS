@@ -230,11 +230,11 @@ module "lambda_employee_extractor" {
   manage_log_group  = false
 
   environment_variables = {
-    DB_CLUSTER_ARN = module.rds.cluster_arn
-    DB_SECRET_ARN  = module.rds.secret_arn
-    DATABASE_NAME  = var.rds_database_name
-    SQS_QUEUE_URL  = module.sqs_employee_queue.queue_url
-    ENVIRONMENT    = var.environment
+    DB_HOST       = module.rds.instance_address
+    DB_SECRET_ARN = module.rds.secret_arn
+    DATABASE_NAME = var.rds_database_name
+    SQS_QUEUE_URL = module.sqs_employee_queue.queue_url
+    ENVIRONMENT   = var.environment
   }
 
   policy_json = jsonencode({
@@ -243,10 +243,10 @@ module "lambda_employee_extractor" {
       {
         Effect = "Allow"
         Action = [
-          "rds-data:ExecuteStatement",
-          "rds-data:BatchExecuteStatement"
+          "rds:DescribeDBInstances",
+          "rds:Connect"
         ]
-        Resource = module.rds.cluster_arn
+        Resource = module.rds.instance_arn
       },
       {
         Effect = "Allow"
@@ -368,6 +368,10 @@ module "lambda_fake_bank_api" {
 
   source_path    = "${path.module}/../../lambda-functions/fake-bank-api"
   create_package = true
+
+  # Use existing execution role from Academy account
+  existing_role_arn = var.lambda_execution_role_arn
+  manage_log_group  = false
 
   environment_variables = {
     ENVIRONMENT = var.environment

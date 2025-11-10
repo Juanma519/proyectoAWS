@@ -3,18 +3,23 @@ output "db_subnet_group_id" {
   value       = aws_db_subnet_group.main.id
 }
 
-output "cluster_arn" {
-  description = "The ARN of the Aurora cluster (for Data API)"
-  value       = aws_rds_cluster.main.arn
+output "instance_arn" {
+  description = "The ARN of the RDS instance"
+  value       = aws_db_instance.main.arn
 }
 
-output "cluster_endpoint" {
-  description = "Writer endpoint of the Aurora cluster"
-  value       = aws_rds_cluster.main.endpoint
+output "instance_endpoint" {
+  description = "The connection endpoint of the RDS instance"
+  value       = aws_db_instance.main.endpoint
+}
+
+output "instance_address" {
+  description = "The hostname of the RDS instance"
+  value       = aws_db_instance.main.address
 }
 
 output "secret_arn" {
-  description = "Secret ARN with Aurora credentials"
+  description = "Secret ARN with RDS credentials"
   value       = aws_secretsmanager_secret.rds.arn
 }
 
